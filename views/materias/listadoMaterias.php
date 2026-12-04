@@ -27,7 +27,7 @@ $resultado = $AdmonController->obtenerMaterias();
         </h4>
         <div class="card-body">
             <div class="row mb-3 justify-content-end">
-                <div class="col-md-5">
+                <div class="col-md-3">
                     <label for="filtroPrograma">Programa Educativo</label>
                     <select id="filtroPrograma" class="form-control select2" style="width: 100%;">
                         <option value="">Todos los programas educativos</option>

@@ -43,6 +43,16 @@ $resPlanteles = $conexionPorPlanteles->consultarDatos();
         </div>
     </div>
     <div class="card-body">
+        <div class="row mb-3 justify-content-end">
+            <div class="col-auto">
+                <label for="filtroLaboratorio" class="mb-1">Laboratorio</label>
+                <div style="width: 280px;">
+                    <select id="filtroLaboratorio" class="form-control select2" style="width: 100%;">
+                        <option value="">Todos los laboratorios</option>
+                    </select>
+                </div>
+            </div>
+        </div>
         <table id="dtlistaLabs" class="table table-bordered table-striped" style="width:100%">
             <thead>
                 <tr>
@@ -85,13 +95,43 @@ $resPlanteles = $conexionPorPlanteles->consultarDatos();
 <script src="plugins/datatables-bs4/js/dataTables.bootstrap4.js"></script>
 <script>
     $(function () {
-        // 1. Inicializa la tabla con su buscador ("Buscar:") visible para buscar laboratorios
+        // 1. Oculta el buscador "Buscar:" de DataTables sin usar <style>
+        $('#dtlistaLabs').on('init.dt', function () {
+            $('#dtlistaLabs_filter').hide();
+        });
+
+        // 2. Inicializa la tabla
         gridTabla('dtlistaLabs', 0);
 
-        // 2. Activa Select2 en Plantel para escribir y filtrar planteles
+        // 3. Activa Select2 en Plantel
         $('#cbPlantel').select2({
             placeholder: "Todos los planteles",
             width: '100%'
+        });
+
+        // 4. Llena el selector con los laboratorios del plantel actual (columna 0)
+        var tabla = $('#dtlistaLabs').DataTable();
+        var selectLab = $('#filtroLaboratorio');
+
+        tabla.column(0).data().unique().sort().each(function (valor) {
+            if (valor) {
+                selectLab.append('<option value="' + valor + '">' + valor + '</option>');
+            }
+        });
+
+        // 5. Activa Select2 en el filtro de Laboratorio
+        selectLab.select2({
+            placeholder: "Seleccione un laboratorio",
+            allowClear: true,
+            width: '100%'
+        });
+
+        // 6. Filtra la columna 0 (Nombre del Laboratorio) al elegir una opción
+        selectLab.on('change', function () {
+            var val = $.fn.dataTable.util.escapeRegex($(this).val());
+            tabla.column(0)
+                 .search(val ? '^' + val + '$' : '', true, false)
+                 .draw();
         });
     });
 
