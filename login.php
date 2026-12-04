@@ -133,6 +133,11 @@
                 <button class="btn btn-lg btn-success btn-block btn-signin" type="submit">Acceder</button>
 
             </form>
+            <div class="text-center mt-3">
+                <a href="registroDocente.php" style="font-size: 0.9rem;">
+                    ¿Eres docente? Regístrate aquí
+                </a>
+            </div>
         </div>
         
     </div>

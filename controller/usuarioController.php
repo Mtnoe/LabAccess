@@ -5,7 +5,8 @@ include_once($_SERVER['DOCUMENT_ROOT']."/labAccessError/model/conexion.php");
 include_once($_SERVER['DOCUMENT_ROOT']."/labAccessError/model/usuario.php");
 include_once($_SERVER['DOCUMENT_ROOT']."/labAccessError/model/DatosUsuario.php");
 include_once($_SERVER['DOCUMENT_ROOT']."/labAccessError/model/perfil.php");
-
+require_once $_SERVER['DOCUMENT_ROOT'] . "/labAccessError/resources/PHPMailer-master/class.phpmailer.php";
+require_once $_SERVER['DOCUMENT_ROOT'] . "/labAccessError/resources/PHPMailer-master/class.smtp.php";
 
 class usuarioController{
 
@@ -240,32 +241,127 @@ class usuarioController{
         }
     }
 
-    function consultarTodosUsuarios(){
+function consultarTodosUsuarios(){
         try {
             $objDatosUsuario = new DatosUsuario();
-            return  $objDatosUsuario->consultarUsuarios();
+            return $objDatosUsuario->consultarUsuarios();
         } catch (Exception $e) {
             return null;
         }
     }
 
-}
+    function registrarDocente() {
+        header("Content-Type: application/json; charset=utf-8");
+        try {
+            $usuario = trim($_POST["txtUsuario"] ?? '');
+            $contrasena = $_POST["txtContrasena"] ?? '';
+            $correo = trim($_POST["txtEmail"] ?? '');
 
-if(isset($_POST["operacion"])){
+            if ($usuario === '' || $contrasena === '' || $correo === '') {
+                echo json_encode(['resultado' => 'error', 'mensaje' => 'Todos los campos obligatorios deben llenarse.']);
+                return;
+            }
+
+            // 1. Insertar usuario forzando el rol de DOCENTE
+            $modelUsuario = new usuario();
+            $modelUsuario->usuario = $usuario;
+            $modelUsuario->contrasena = $contrasena;
+            $modelUsuario->idperfil = 3;
+
+            $usuarioId = $modelUsuario->InsertarUsuario();
+
+            if (!$usuarioId || $usuarioId <= 0) {
+                echo json_encode(['resultado' => 'error', 'mensaje' => 'No se pudo registrar el usuario (puede que ya exista).']);
+                return;
+            }
+
+            // 2. Insertar datos personales
+            $modelDatos = new DatosUsuario();
+            $modelDatos->usuarioid = $usuarioId;
+            $modelDatos->nombre = trim($_POST["txtNombre"] ?? '');
+            $modelDatos->primerapellido = trim($_POST["txtPrimerApellido"] ?? '');
+            $modelDatos->segundoapellido = trim($_POST["txtSegundoApellido"] ?? '');
+            $modelDatos->carreraid = (int)($_POST["cbCarrera"] ?? 0);
+            $modelDatos->correopersonal = $correo;
+            $modelDatos->plantelid = 2;
+
+            $modelDatos->InsertarDatosUsuario();
+
+            // 3. Enviar correo con Usuario y Contraseña
+            $enviado = $this->enviarCorreoCredenciales($correo, $modelDatos->nombre, $usuario, $contrasena);
+
+            if ($enviado) {
+                echo json_encode([
+                    'resultado' => 'success',
+                    'mensaje' => 'Registro exitoso. Se enviaron tu usuario y contraseña a ' . $correo
+                ]);
+            } else {
+                echo json_encode([
+                    'resultado' => 'success',
+                    'mensaje' => 'Registro exitoso, pero no se pudo enviar el correo. Verifica la configuración SMTP.'
+                ]);
+            }
+        } catch (Exception $e) {
+            echo json_encode(['resultado' => 'error', 'mensaje' => 'Error al registrar: ' . $e->getMessage()]);
+        }
+    }
+
+    function enviarCorreoCredenciales($correoDestino, $nombre, $usuario, $contrasena) {
+        $mail = new PHPMailer(true);
+        try {
+            $mail->isSMTP();
+            $mail->Host       = 'smtp.gmail.com';
+            $mail->SMTPAuth   = true;
+            $mail->Username   = 'noemartinezjr2424@gmail.com';
+            $mail->Password   = 'ezqmdfvmvdoozjlh'; // Sin espacios
+            $mail->SMTPSecure = 'tls';
+            $mail->Port       = 587;
+            $mail->CharSet    = 'UTF-8';
+            $mail->SMTPOptions = array(
+                'ssl' => array(
+                    'verify_peer' => false,
+                    'verify_peer_name' => false,
+                    'allow_self_signed' => true
+                )
+            );
+
+            $mail->setFrom('noemartinezjr2424@gmail.com', 'Sistema de Laboratorios ITESI');
+            $mail->addAddress($correoDestino, $nombre);
+
+            $mail->isHTML(true);
+            $mail->Subject = 'Datos de acceso - Sistema de Laboratorios';
+            $mail->Body    = "
+                <h3>Bienvenido(a), " . htmlspecialchars($nombre, ENT_QUOTES, 'UTF-8') . "</h3>
+                <p>Tu cuenta de <strong>Docente</strong> ha sido registrada correctamente.</p>
+                <p><strong>Usuario:</strong> " . htmlspecialchars($usuario, ENT_QUOTES, 'UTF-8') . "<br>
+                <strong>Contraseña:</strong> " . htmlspecialchars($contrasena, ENT_QUOTES, 'UTF-8') . "</p>
+            ";
+
+            $mail->send();
+            return true;
+        } catch (Exception $e) {
+            return false;
+        }
+    }
+
+} // <-- Aquí es donde se cierra la clase usuarioController
+
+if (isset($_POST["operacion"])) {
+    $obj = new usuarioController();
     switch ($_POST["operacion"]) {
         case "registrarUsuario":
-            $obj = new usuarioController();
             $obj->insertarUsuario();
             break;
         case "modificarUsuario":
-            $obj = new usuarioController();
             $obj->modificarUsuario();
             break;
         case "cerrarUsuario":
-            $obj = new usuarioController();
             $obj->modificarEstatusUsuario();
             break;
-
+        case "registrarDocente":
+            $obj->registrarDocente();
+            break;
     }
-
 }
+?>
+
