@@ -27,8 +27,20 @@ if(isset($_REQUEST["usuario"])) {
                         <div class="col-md-4">
                             <div class="form-group">
                                 <label for="txtUsuario">Usuario</label>
-                                <input type="text" class="form-control" id="txtUsuario" name="txtUsuario" placeholder="Ingrese su nombre" maxlength="150" value="<?php echo htmlspecialchars($usuarioController->objUsuario->usuario ?? '', ENT_QUOTES, 'UTF-8'); ?>" required >
-                                <input id="usuarioId" name="usuarioId" type="hidden" value="<?php echo htmlspecialchars((string)$usuarioId ?? '', ENT_QUOTES, 'UTF-8'); ?>">
+                                <input type="text"
+                                    class="form-control"
+                                    id="txtUsuario"
+                                    name="txtUsuario"
+                                    placeholder="Ingrese de 3 a 4 dígitos"
+                                    minlength="3"
+                                    maxlength="4"
+                                    pattern="\d{3,4}"
+                                    inputmode="numeric"
+                                    data-pattern-error="Debe ingresar de 3 a 4 números."
+                                    value="<?php echo htmlspecialchars($usuarioVal, ENT_QUOTES, 'UTF-8'); ?>"
+                                    required>
+                                <div class="help-block with-errors"></div>                                
+                        <input id="usuarioId" name="usuarioId" type="hidden" value="<?php echo htmlspecialchars((string)$usuarioId ?? '', ENT_QUOTES, 'UTF-8'); ?>">
                             </div>
                         </div>
                         <div class="col-md-4">
@@ -80,7 +92,7 @@ if(isset($_REQUEST["usuario"])) {
                         <div class="col-md-4">
                             <div class="form-group">
                                 <label for="cbCarrera">Carrera de Adscripci&oacute;n</label>
-                                <select class="form-control" id="cbCarrera" name="cbCarrera" required>
+                                <select class="form-control select2" id="cbCarrera" name="cbCarrera" required>
                                     <?php
                                         echo $generalController->obtenerCarreras();
                                     ?>
@@ -129,10 +141,21 @@ if(isset($_REQUEST["usuario"])) {
     }
 
     $(document).ready(function() {
-        validarFormularioUsuario();
+    validarFormularioUsuario();
 
-        <?php if ($usuarioId > 0 && $carreraIdVal !== ''): ?>
-            $('#cbCarrera').val(<?php echo json_encode($carreraIdVal); ?>);
-        <?php endif; ?>
+    // Activa el buscador en Carrera de Adscripción
+    $('#cbCarrera').select2({
+        placeholder: "Seleccione o busque una carrera",
+        width: '100%'
     });
+
+    <?php if ($usuarioId > 0 && $carreraIdVal !== ''): ?>
+        $('#cbCarrera').val(<?php echo json_encode($carreraIdVal); ?>).trigger('change');
+    <?php endif; ?>
+
+    $('#txtUsuario').on('input', function () {
+        // Elimina cualquier carácter que no sea dígito (0-9) y limita a 4 caracteres
+        this.value = this.value.replace(/\D/g, '').slice(0, 4);
+    });
+});
 </script>
