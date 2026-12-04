@@ -25,6 +25,17 @@ $resultado = $AdmonController->obtenerPeriodos();
             </div>
         </h4>
         <div class="card-body">
+            <div class="row mb-3 justify-content-end">
+                <div class="row mb-3 justify-content-end">
+                <div class="col-auto">
+                    <label for="filtroPeriodo" class="mb-1">Año</label>
+                    <div style="width: 280px;">
+                        <select id="filtroPeriodo" class="form-control select2" style="width: 100%;">
+                            <option value="">Todos los años</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
             <div class="table-responsive">
                 <table id="dtListadoPeriodos" class="table table-striped table-bordered small">
                     <thead>
@@ -77,11 +88,41 @@ $resultado = $AdmonController->obtenerPeriodos();
 <script src="plugins/datatables-bs4/js/dataTables.bootstrap4.js"></script>
 <script>
     $(function () {
-        gridTabla('dtListadoPeriodos',2);
+        // 1. Oculta el buscador "Buscar:" de DataTables sin usar <style>
+        $('#dtListadoPeriodos').on('init.dt', function () {
+            $('#dtListadoPeriodos_filter').hide();
+        });
+
+        // 2. Inicializa la tabla como ya la tenías
+        gridTabla('dtListadoPeriodos', 2);
+
+        // 3. Llena el select automáticamente con los valores únicos de la columna 1 (Año)
+        var tabla = $('#dtListadoPeriodos').DataTable();
+        var selectFiltro = $('#filtroPeriodo');
+
+        tabla.column(1).data().unique().sort().each(function (valor) {
+            if (valor) {
+                selectFiltro.append('<option value="' + valor + '">' + valor + '</option>');
+            }
+        });
+
+        // 4. Activa Select2
+        selectFiltro.select2({
+            placeholder: "Seleccione un año",
+            allowClear: true,
+            width: '100%'
+        });
+
+        // 5. Filtra la columna 1 (Año) al elegir una opción
+        selectFiltro.on('change', function () {
+            var val = $.fn.dataTable.util.escapeRegex($(this).val());
+            tabla.column(1)
+                 .search(val ? '^' + val + '$' : '', true, false)
+                 .draw();
+        });
     });
 
     function visualizarPeriodo(info) {
-        CargarPagina('main','views/periodos/periodosDatos.php?periodo='+ info);
+        CargarPagina('main', 'views/periodos/periodosDatos.php?periodo=' + info);
     }
-
 </script>
