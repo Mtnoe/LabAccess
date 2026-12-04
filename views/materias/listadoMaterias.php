@@ -8,6 +8,7 @@ $resultado = $AdmonController->obtenerMaterias();
 
 ?>
 <link rel="stylesheet" href="plugins/datatables-bs4/css/dataTables.bootstrap4.css">
+<link rel="stylesheet" href="plugins/select2/css/select2.min.css">
 <section class="container-fluid">
     <br>
     <div class="card">
@@ -25,6 +26,14 @@ $resultado = $AdmonController->obtenerMaterias();
             </div>
         </h4>
         <div class="card-body">
+            <div class="row mb-3 justify-content-end">
+                <div class="col-md-5">
+                    <label for="filtroPrograma">Programa Educativo</label>
+                    <select id="filtroPrograma" class="form-control select2" style="width: 100%;">
+                        <option value="">Todos los programas educativos</option>
+                    </select>
+                </div>
+            </div>
             <div class="table-responsive">
                 <table id="dtListadoMaterias" class="table table-striped table-bordered small">
                     <thead>
@@ -70,13 +79,44 @@ $resultado = $AdmonController->obtenerMaterias();
 </section>
 <script src="plugins/datatables/jquery.dataTables.js"></script>
 <script src="plugins/datatables-bs4/js/dataTables.bootstrap4.js"></script>
+<script src="plugins/select2/js/select2.full.min.js"></script>
 <script>
     $(function () {
-        gridTabla('dtListadoMaterias',2);
+        // 1. Inicializa la tabla como ya lo hacías
+       $('#dtListadoMaterias').on('init.dt', function () {
+        $('#dtListadoMaterias_filter').hide();
+        });
+
+        gridTabla('dtListadoMaterias', 2);
+
+        // 2. Obtiene la instancia de DataTables
+        var tabla = $('#dtListadoMaterias').DataTable();
+        var selectPrograma = $('#filtroPrograma');
+
+        // 3. Llena el select automáticamente con las carreras únicas de la columna 1 (Programa Educativo)
+        tabla.column(1).data().unique().sort().each(function (valor) {
+            if (valor) {
+                selectPrograma.append('<option value="' + valor + '">' + valor + '</option>');
+            }
+        });
+
+        // 4. Activa el buscador estilo Select2 en el select
+        selectPrograma.select2({
+            placeholder: "Seleccione un programa educativo",
+            allowClear: true,
+            width: '100%'
+        });
+
+        // 5. Filtra la columna 1 (Programa Educativo) cada vez que elijas una opción
+        selectPrograma.on('change', function () {
+            var val = $.fn.dataTable.util.escapeRegex($(this).val());
+            tabla.column(1)
+                 .search(val ? '^' + val + '$' : '', true, false)
+                 .draw();
+        });
     });
 
     function visualizarMateria(info) {
-        CargarPagina('main','views/materias/materiasDatos.php?materia='+ info);
+        CargarPagina('main', 'views/materias/materiasDatos.php?materia=' + info);
     }
-
 </script>

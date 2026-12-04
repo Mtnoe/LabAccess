@@ -69,7 +69,11 @@ $activoVal  = isset($AdmonController->objMateria->activo) ? (string)$AdmonContro
                         <div class="col-md-8">
                             <div class="form-group">
                                 <label for="cbCarrera">Programa Educativo</label>
-                                <select id="cbCarrera" name="cbCarrera" class="form-control">
+                                <select id="cbCarrera" name="cbCarrera" class="form-control select2" style="width: 100%;" required>
+                                    <option value="">Seleccione un programa educativo</option>
+                                    <?php
+                                        echo $GeneralController->obtenerCarreras();
+                                    ?>
                                    <?php
                                        echo $GeneralController->obtenerCarreras();
                                    ?>
@@ -98,7 +102,9 @@ $activoVal  = isset($AdmonController->objMateria->activo) ? (string)$AdmonContro
         </div>
     </div>
 </div>
+<script src="plugins/select2/js/select2.full.js" type="text/javascript"></script>
 <script src="plugins/validator.js" type="text/javascript"></script>
+
 <script type="text/javascript">
     function modificarMaterias() {
         var $claveInput = $('#txtClaveMat');
@@ -130,7 +136,7 @@ $activoVal  = isset($AdmonController->objMateria->activo) ? (string)$AdmonContro
         });
 
         validarFormularioMaterias();
-
+        $('#cbCarrera').select2({ width: '100%' });
         var materiaId = <?php echo (int)$materiaId; ?>;
         var carreraId = <?php echo json_encode((string)$carreraVal); ?>;
         var activoVal = <?php echo json_encode((string)$activoVal); ?>;
