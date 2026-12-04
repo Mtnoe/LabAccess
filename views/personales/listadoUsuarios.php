@@ -36,6 +36,16 @@ $resultado = $UsuarioController->consultarTodosUsuarios();
             </div>
         </h4>
         <div class="card-body">
+            <div class="row mb-3 justify-content-end">
+                <div class="col-auto">
+                    <label for="filtroUsuario" class="mb-1">No. Empleado</label>
+                    <div style="width: 280px;">
+                        <select id="filtroUsuario" class="form-control select2" style="width: 100%;">
+                            <option value="">Todos los empleados</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
             <div class="table-responsive">
                 <table id="dtListadoUsuarios" class="table table-striped table-bordered small">
                     <thead>
@@ -82,15 +92,42 @@ $resultado = $UsuarioController->consultarTodosUsuarios();
 <script src="plugins/datatables/jquery.dataTables.js"></script>
 <script src="plugins/datatables-bs4/js/dataTables.bootstrap4.js"></script>
 <script>
-    //Como las columnas se enumeran desde el 0
-    //  si queremos que ordene por la primera columna (No. Empleado) se debe mandar un 0. 
-    // Si queremos que ordene por el Nombre, manda un 1.
     $(function () {
-        gridTabla('dtListadoUsuarios',0);
+        // 1. Oculta el buscador "Buscar:" de DataTables sin usar <style>
+        $('#dtListadoUsuarios').on('init.dt', function () {
+            $('#dtListadoUsuarios_filter').hide();
+        });
+
+        // 2. Inicializa la tabla
+        gridTabla('dtListadoUsuarios', 0);
+
+        // 3. Llena el select automáticamente con la columna 0 (No. Empleado)
+        var tabla = $('#dtListadoUsuarios').DataTable();
+        var selectUsuario = $('#filtroUsuario');
+
+        tabla.column(0).data().unique().sort().each(function (valor) {
+            if (valor) {
+                selectUsuario.append('<option value="' + valor + '">' + valor + '</option>');
+            }
+        });
+
+        // 4. Activa Select2
+        selectUsuario.select2({
+            placeholder: "Seleccione un No. Empleado",
+            allowClear: true,
+            width: '100%'
+        });
+
+        // 5. Filtra la columna 0 (No. Empleado) al elegir una opción
+        selectUsuario.on('change', function () {
+            var val = $.fn.dataTable.util.escapeRegex($(this).val());
+            tabla.column(0)
+                 .search(val ? '^' + val + '$' : '', true, false)
+                 .draw();
+        });
     });
 
     function visualizarUsuario(info) {
-        CargarPagina('main','views/personales/personalesMod.php?usuario='+ info);
+        CargarPagina('main', 'views/personales/personalesMod.php?usuario=' + info);
     }
-
-</script>
+</script>   
