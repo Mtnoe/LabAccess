@@ -23,17 +23,23 @@ class reportes{
         }
     }
 
-    function consultarUsoLabPerLaboratorio($periodoId){
+function consultarUsoLabPerLaboratorio($periodoId){
         try{
+            $periodoId = (int)$periodoId;
             $this->conexion->query = "
-                SELECT b.idaula,
-                    COUNT(*) AS total_usos,
-                    COALESCE(SUM(b.cantalumnos), 0) AS total_alumnos,
-                    COALESCE(SUM(b.horasalida - b.horaingreso), 0) AS total_horas
+                SELECT 
+                    a.id AS id,
+                    a.nombre AS laboratorio,
+                    c.nombre AS carrera,
+                    COUNT(*) AS totalPracticas,
+                    COALESCE(SUM(b.horasalida - b.horaingreso), 0) AS tiempo,
+                    COALESCE(SUM(b.cantalumnos), 0) AS cantAlumnos
                 FROM ".$this->conexion->nombreBD.".bitacoralab b
+                INNER JOIN ".$this->conexion->nombreBD.".aulas a ON b.idaula = a.id
+                INNER JOIN ".$this->conexion->nombreBD.".carreras c ON b.idcarrera = c.id
                 WHERE b.idperiodo = {$periodoId}
-                GROUP BY b.idaula
-                ORDER BY b.idaula ASC";
+                GROUP BY a.id, a.nombre, c.id, c.nombre
+                ORDER BY a.id ASC, c.nombre ASC";
             return $this->conexion->consultarDatos();
         }
         catch (Exception $x)

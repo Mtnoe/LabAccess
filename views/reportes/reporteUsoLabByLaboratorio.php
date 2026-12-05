@@ -3,10 +3,16 @@ include_once($_SERVER['DOCUMENT_ROOT']."/labAccessError/controller/ReporteContro
 
 $ReporteController = new ReporteController();
 $resultado = $ReporteController->reporteUsoLabPerLaboratorio($_GET["periodo"]);
+
 $totalPracticas = 0;
-$totalAlumnos = 0;
 $totalHoras = 0;
-$control = 6;
+$totalAlumnos = 0;
+
+$granTotalPracticas = 0;
+$granTotalHoras = 0;
+$granTotalAlumnos = 0;
+
+$control = null;
 ?>
             <div class="row">
                 <div class="col-md-12">
@@ -29,69 +35,77 @@ $control = 6;
                         </tr>
                     </thead>
                     <tbody>
-                    <?php
-                    if($resultado->num_rows >0) {
-                        while ($row = $resultado->fetch_assoc()) {
-                            if($row["id"]==6){
-                                ?>
-                                <tr>
-                                    <td><?php echo $row["laboratorio"]; ?></td>
-                                    <td><?php echo $row["carrera"]; ?></td>
-                                    <td><?php echo $row["totalPracticas"];
-                                            $totalPracticas += $row["totalPracticas"]; ?></td>
-                                    <td><?php echo $row["tiempo"];
-                                            $totalHoras += $row["tiempo"]; ?></td>
-                                    <td><?php echo $row["cantAlumnos"];
-                                            $totalAlumnos += $row["cantAlumnos"]; ?></td>
-                                </tr>
-                                <?php
-                            }else{
-                                ?>
-                                <tr>
-                                    <td></td>
-                                    <td>TOTAL</td>
-                                    <td><?php echo $totalPracticas; ?></td>
-                                    <td><?php echo $totalHoras; ?></td>
-                                    <td><?php echo $totalAlumnos; ?></td>
-                                </tr>
-                                <?php
-                                $totalPracticas = 0;
-                                $totalAlumnos = 0;
-                                $totalHoras = 0;
+                        <?php
+                        if ($resultado && $resultado->num_rows > 0) {
+                            while ($row = $resultado->fetch_assoc()) {
+                                // Si cambia de laboratorio (y no es la primera fila), cierra el subtotal del laboratorio anterior
+                                if ($control !== null && $row["id"] != $control) {
+                                    ?>
+                                    <tr>
+                                        <td></td>
+                                        <td><strong>TOTAL</strong></td>
+                                        <td><strong><?php echo $totalPracticas; ?></strong></td>
+                                        <td><strong><?php echo $totalHoras; ?></strong></td>
+                                        <td><strong><?php echo $totalAlumnos; ?></strong></td>
+                                    </tr>
+                                    <?php
+                                    $totalPracticas = 0;
+                                    $totalHoras = 0;
+                                    $totalAlumnos = 0;
+                                }
+
                                 $control = $row["id"];
+
+                                $practicas = (int)($row["totalPracticas"] ?? 0);
+                                $horas     = (int)($row["tiempo"] ?? 0);
+                                $alumnos   = (int)($row["cantAlumnos"] ?? 0);
+
+                                $totalPracticas += $practicas;
+                                $totalHoras     += $horas;
+                                $totalAlumnos   += $alumnos;
+
+                                $granTotalPracticas += $practicas;
+                                $granTotalHoras     += $horas;
+                                $granTotalAlumnos   += $alumnos;
                                 ?>
                                 <tr>
-                                    <td><?php echo $row["laboratorio"]; ?></td>
-                                    <td><?php echo $row["carrera"]; ?></td>
-                                    <td><?php echo $row["totalPracticas"];
-                                        $totalPracticas += $row["usoLab"]; ?></td>
-                                    <td><?php echo $row["tiempo"];
-                                        $totalHoras += $row["tiempo"]; ?></td>
-                                    <td><?php echo $row["cantAlumnos"];
-                                        $totalAlumnos += $row["cantAlumnos"]; ?></td>
+                                    <td><?php echo htmlspecialchars($row["laboratorio"] ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
+                                    <td><?php echo htmlspecialchars($row["carrera"] ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
+                                    <td><?php echo $practicas; ?></td>
+                                    <td><?php echo $horas; ?></td>
+                                    <td><?php echo $alumnos; ?></td>
                                 </tr>
                                 <?php
                             }
+
+                            // Imprime el subtotal del último laboratorio
+                            ?>
+                            <tr>
+                                <td></td>
+                                <td><strong>TOTAL</strong></td>
+                                <td><strong><?php echo $totalPracticas; ?></strong></td>
+                                <td><strong><?php echo $totalHoras; ?></strong></td>
+                                <td><strong><?php echo $totalAlumnos; ?></strong></td>
+                            </tr>
+                            <?php
+                        } else {
+                            ?>
+                            <tr>
+                                <td colspan="5" style="text-align: center">No existen datos para mostrar</td>
+                            </tr>
+                            <?php
                         }
-                    } // no hace falta la funcion del else
-                    else{
                         ?>
-                        <!-- <tr>
-                            <td colspan="8" style="text-align: center"><h1>No Existen Datos Para Mostrar</h1></td>
-                        </tr> -->
-                        <?php
-                    }
-                    ?>
-                    </tbody>
-                    <tfoot>
-                        <tr>
-                            <td></td>
-                            <td>TOTAL:</td>
-                            <td><?php echo $totalPracticas; ?></td>
-                            <td><?php echo $totalHoras; ?></td>
-                            <td><?php echo $totalAlumnos; ?></td>
-                        </tr>
-                    </tfoot>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td></td>
+                                <td><strong>TOTAL:</strong></td>
+                                <td><strong><?php echo $granTotalPracticas; ?></strong></td>
+                                <td><strong><?php echo $granTotalHoras; ?></strong></td>
+                                <td><strong><?php echo $granTotalAlumnos; ?></strong></td>
+                            </tr>
+                        </tfoot> 
                 </table>
             </div>
 
