@@ -40,10 +40,10 @@ $activoVal  = isset($AdmonController->objMateria->activo) ? (string)$AdmonContro
                                        class="form-control text-uppercase"
                                        id="txtClaveMat"
                                        name="txtClaveMat"
-                                       placeholder="Ej. ACF1394"
+                                       title="Ejemplo de clave aceptada: ISCV24, ACF1394, ad31, ad2 (3 a 4 letras y de 1 a 4 dígitos)"
                                        maxlength="8"
-                                       pattern="^[A-Za-z]{3,4}[0-9]{4}$"
-                                       data-pattern-error="La clave debe tener de 3 a 4 letras seguidas de 4 números."
+                                       pattern="^[A-Za-z]{3,4}[0-9]{1,4}$"
+                                       data-pattern-error="La clave debe tener de 3 a 4 letras seguidas de 1 a 4 números."
                                        value="<?php echo htmlspecialchars($claveVal, ENT_QUOTES, 'UTF-8'); ?>"
                                        required>
                                 <div class="help-block with-errors"></div>
