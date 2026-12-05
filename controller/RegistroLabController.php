@@ -1,68 +1,77 @@
 <?php
-include_once($_SERVER['DOCUMENT_ROOT']."/labAccessError/config/ConfigBD.php");
-include_once($_SERVER['DOCUMENT_ROOT']."/labAccessError/model/conexion.php");
-include_once($_SERVER['DOCUMENT_ROOT']."/labAccessError/model/bitacoraLab.php");
-// se cambiaron el nombre de las carpetas
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+include_once($_SERVER['DOCUMENT_ROOT'] . "/labAccessError/config/ConfigBD.php");
+include_once($_SERVER['DOCUMENT_ROOT'] . "/labAccessError/model/conexion.php");
+include_once($_SERVER['DOCUMENT_ROOT'] . "/labAccessError/model/bitacoraLab.php");
 
 class RegistroLabController
 {
     function registrarUsoLaboratorio()
     {
-        try {
-            $claveDocente = trim($_POST["txtUsuario"] ?? '');
+        header("Content-Type: application/json; charset=utf-8");
 
-            // 1. Validar que no venga vacía
+        try {
+            // Se toma directamente de la sesión para que nadie pueda alterarla desde el formulario
+            $claveDocente = trim($_SESSION["Usuario"] ?? '');
+
             if ($claveDocente === '') {
                 $obJson['resultado'] = "error";
-                $obJson['mensaje'] = "Debe ingresar una clave docente.";
-                print json_encode($obJson);
+                $obJson['usuarioValido'] = false;
+                $obJson['mensaje'] = "No hay un usuario logueado o la clave docente está vacía. No se puede guardar.";
+                echo json_encode($obJson);
                 return;
             }
 
-            // 2. Verificar si la clave docente existe en la tabla usuarios
+            // Verifica que el usuario exista en la BD
+            // NOTA: Si en tu phpMyAdmin la tabla se llama "usuarios" (en plural), cambia ".usuario" por ".usuarios"
             $conexion = new conexion();
             $claveEscapada = addslashes($claveDocente);
-            $conexion->query = "SELECT id FROM " . $conexion->nombreBD . ".usuarios WHERE usuario = '$claveEscapada' LIMIT 1";
-            $resDocente = $conexion->consultarDatos();
+            $conexion->query = "SELECT id FROM " . $conexion->nombreBD . ".usuarios WHERE usuario = '$claveEscapada' LIMIT 1";              $resDocente = $conexion->consultarDatos();
 
             if (!$resDocente || $resDocente->num_rows === 0) {
                 $obJson['resultado'] = "error";
-                $obJson['mensaje'] = "La clave docente ingresada no existe. No se puede guardar el registro.";
-                print json_encode($obJson);
+                $obJson['usuarioValido'] = false;
+                $obJson['mensaje'] = "La clave docente no existe en el sistema. No se puede guardar el registro.";
+                echo json_encode($obJson);
                 return;
             }
 
-            // 3. Si existe, se guarda el registro normalmente
             $model = new bitacoraLab();
             $model->profesor = $claveDocente;
-            $model->horaingreso = $_POST["cbHoraEntrada"];
-            $model->horasalida = $_POST["cbHoraSalida"];
-            $model->idcarrera = $_POST["cbCarrera"];
-            $model->idmateria = $_POST["cbMateria"];
-            $model->idaula = $_POST["cbLaboratorio"];
-            $model->cantalumnos = $_POST["txtCantAlumnos"];
-            $model->nombrepractica = $_POST["txtPractica"];
+            $model->horaingreso = $_POST["cbHoraEntrada"] ?? '';
+            $model->horasalida = $_POST["cbHoraSalida"] ?? '';
+            $model->idcarrera = $_POST["cbCarrera"] ?? '';
+            $model->idmateria = $_POST["cbMateria"] ?? '';
+            $model->idaula = $_POST["cbLaboratorio"] ?? '';
+            $model->cantalumnos = $_POST["txtCantAlumnos"] ?? '';
+            $model->nombrepractica = $_POST["txtPractica"] ?? '';
 
             $id = $model->InsertarRegistroLaboratorio();
-            if ($id > 0):
-                $obJson['resultado'] = "success";
-                $obJson['mensaje'] = "Operaci&oacute;n realizada.";
-            else:
-                $obJson['resultado'] = "error";
-                $obJson['mensaje'] = "Error al generar el registro. Pongase en contacto con el administrador del Sistema.";
-            endif;
 
-            print json_encode($obJson);
-        }
-        catch (Exception $e){
+            if ($id > 0) {
+                $obJson['resultado'] = "success";
+                $obJson['usuarioValido'] = true;
+                $obJson['mensaje'] = "Operación realizada.";
+            } else {
+                $obJson['resultado'] = "error";
+                $obJson['usuarioValido'] = true;
+                $obJson['mensaje'] = "Error al generar el registro. Póngase en contacto con el administrador del Sistema.";
+            }
+
+            echo json_encode($obJson);
+        } catch (Exception $e) {
             $obJson['resultado'] = "error";
-            $obJson['mensaje'] = "Error al procesar la solicitud. Pongase en contacto con el administrador del Sistema.";
-            print json_encode($obJson);
+            $obJson['usuarioValido'] = true;
+            $obJson['mensaje'] = "Error SQL: " . $e->getMessage();
+            echo json_encode($obJson);
         }
     }
 }
 
-if(isset($_POST["operacion"])) {
+if (isset($_POST["operacion"])) {
     switch ($_POST["operacion"]) {
         case "registrarUsoLaboratorio":
             $Controller = new RegistroLabController();
@@ -70,3 +79,4 @@ if(isset($_POST["operacion"])) {
             break;
     }
 }
+?>

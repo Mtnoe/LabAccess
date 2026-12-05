@@ -21,7 +21,7 @@ class bitacoraLab
             $this->conexion->query = "INSERT INTO " . $this->conexion->nombreBD . ".bitacoralab
                 (id, fecha, horaingreso, horasalida, profesor, idcarrera, idmateria, 
                     cantalumnos, nombrepractica, idperiodo, idaula) 
-                VALUES (NULL,NOW(),$this->horaingreso,$this->horasalida, $this->profesor, 
+                VALUES (NULL,NOW(),$this->horaingreso,$this->horasalida, '$this->profesor', 
                     $this->idcarrera, $this->idmateria,$this->cantalumnos,'$this->nombrepractica', 
                     (SELECT P.id FROM " . $this->conexion->nombreBD . ".periodos as P WHERE P.activo=1),
                     $this->idaula)";

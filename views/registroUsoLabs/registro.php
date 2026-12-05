@@ -1,34 +1,47 @@
 <?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 include_once($_SERVER['DOCUMENT_ROOT']."/labAccessError/controller/GeneralController.php");
 $generalController = new GeneralController();
 
+$usuarioLogueado = trim($_SESSION["Usuario"] ?? '');
+$sesionValida = ($usuarioLogueado !== '');
 ?>
 <link rel="stylesheet" href="plugins/select2/css/select2.css" >
 <div class="row">
-    <!-- left column -->
     <div class="col-md-12">
-        <!-- general form elements -->
         <div class="card card-primary">
             <div class="card-header">
                 <h3 class="card-title">Registro uso de laboratorio</h3>
             </div>
-            <!-- /.card-header -->
-            <!-- form start -->
             <form role="form" id="formRegistroLab" name="formRegistroLab">
                 <div class="card-body">
+                    <?php if (!$sesionValida): ?>
+                        <div class="alert alert-danger" id="alertaSesion">
+                            No se detect&oacute; un usuario logueado. No se puede guardar el registro.
+                        </div>
+                    <?php endif; ?>
                     <div class="row">
                         <div class="col-md-3">
                             <div class="form-group">
                                 <label for="txtUsuario">Clave Docente</label>
-                                <input type="number" class="form-control number" id="txtUsuario" name="txtUsuario" placeholder="Ingrese su nombre" maxlength="4" min="1" max="9999" required >
+                                <input type="text"
+                                       class="form-control"
+                                       id="txtUsuario"
+                                       name="txtUsuario"
+                                       value="<?php echo htmlspecialchars($usuarioLogueado, ENT_QUOTES, 'UTF-8'); ?>"
+                                       placeholder="Sin usuario en sesi&oacute;n"
+                                       readonly
+                                       required>
                                 <div class="help-block with-errors"></div>
                             </div>
                         </div>
                         <div class="col-md-3">
                             <div class="form-group">
                                 <label for="txtFecha">Fecha de Sesi&oacute;n</label>
-                                <input type="text" class="form-control" id="txtFecha" name="txtFecha" placeholder="Ingrese su " value="<?php echo date("d/m/Y"); ?>" maxlength="100" disabled >
+                                <input type="text" class="form-control" id="txtFecha" name="txtFecha" placeholder="Ingrese su " value="<?php echo date("d/m/Y"); ?>" maxlength="100" readonly required>
                                 <div class="help-block with-errors"></div>
                             </div>
                         </div>
@@ -93,7 +106,7 @@ $generalController = new GeneralController();
                             <div class="form-group">
                                 <label for="cbPeriodo">Periodo</label>
                                 <select class="form-control" id="cbPeriodo" name="cbPeriodo" required>
-                                    <option value="">Seleccione un periodo</option> <!--solo se agrego un option-->
+                                    <option value="">Seleccione un periodo</option>
                                     <?php
                                     echo $generalController->obtenerPeriodos(1);
                                     ?>
@@ -120,53 +133,72 @@ $generalController = new GeneralController();
 
                 <div class="card-footer">
                     <button type="button" class="btn btn-danger" onclick="borrarRegistro()"><i class="fa fa-times"></i>&nbsp;Borrar</button>
-                    <button type="submit" class="btn btn-primary"><i class="fa fa-check"></i>&nbsp;Registrar Bit&aacute;cora</button>
-
+                    <button type="submit" id="btnGuardarBitacora" class="btn btn-primary" <?php echo !$sesionValida ? 'disabled' : ''; ?>>
+                        <i class="fa fa-check"></i>&nbsp;Registrar Bit&aacute;cora
+                    </button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 <script src="plugins/validator.js" type="text/javascript"></script>
-
 <script src="plugins/select2/js/select2.full.js" type="text/javascript"></script>
 <script type="text/javascript">
+    var usuarioSesion = <?php echo json_encode($usuarioLogueado); ?>;
 
     $(".number").on('input', function() {
         var $this = $(this);
-        var maxlength = $this.attr('max').length;
+        var maxAttr = $this.attr('max');
+        if (!maxAttr) return;
+        var maxlength = maxAttr.length;
         var value = $this.val();
         if (value && value.length >= maxlength) {
             $this.val(value.slice(0, maxlength));
-
         }
     });
+
+    function verificarEstadoClaveDocente() {
+        var claveActual = $.trim($("#txtUsuario").val());
+        if (!usuarioSesion || claveActual === "") {
+            $("#btnGuardarBitacora").prop("disabled", true);
+            return false;
+        }
+        $("#btnGuardarBitacora").prop("disabled", false);
+        return true;
+    }
 
     function cargarMaterias() {
         var datos = 'carrera='+ $("#cbCarrera").val() + '&operacion=consultarMaterias';
         $.post("controller/GeneralController.php", datos, function (data) {
             $("#cbMateria").html(data);
         });
-
     }
 
     function borrarRegistro(){
-        $("#txtUsuario").val("");
+        $("#txtUsuario").val(usuarioSesion).prop("readonly", true);
         $("#txtPractica").val("");
         $("#txtCantAlumnos").val("");
-        $("#cbHoraEntrada").val("7");
-        $("#cbHoraSalida").val("8");
+        $("#cbHoraEntrada").val("7").trigger("change");
+        $("#cbHoraSalida").val("8").trigger("change");
+        verificarEstadoClaveDocente();
     }
 
-
     function RegistrarUsoLab() {
+        if (!verificarEstadoClaveDocente()) {
+            mostrarMensaje("Registro", "error", "No existe una clave docente v&aacute;lida en sesi&oacute;n. No se puede guardar.");
+            return;
+        }
+
         var datos = $('#formRegistroLab').serialize() + '&operacion=registrarUsoLaboratorio';
         $.post("controller/RegistroLabController.php", datos, function (data) {
             if (data.resultado === 'success') {
-                mostrarMensaje("Registro",data.resultado, "Operaci&oacute;n realizada con &eacute;xito.");
+                mostrarMensaje("Registro", data.resultado, "Operaci&oacute;n realizada con &eacute;xito.");
                 borrarRegistro();
             } else {
-                mostrarMensaje("Registro",data.resultado, data.mensaje);
+                mostrarMensaje("Registro", data.resultado, data.mensaje);
+                if (!data.usuarioValido) {
+                    $("#btnGuardarBitacora").prop("disabled", true);
+                }
             }
         }, 'json');
     }
@@ -180,11 +212,11 @@ $generalController = new GeneralController();
         });
     }
 
-
     $(document).ready(function() {
+        $("#txtUsuario").val(usuarioSesion).prop("readonly", true);
+        verificarEstadoClaveDocente();
         validarFormularioUsoLab();
         cargarMaterias();
-
         $(".select2").select2();
     });
 </script>
