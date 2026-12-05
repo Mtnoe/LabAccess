@@ -25,6 +25,16 @@ $resultado = $AdmonController->obtenerCarreras();
         </div>
 
         <div class="card-body">
+            <div class="row mb-3 justify-content-end">
+                <div class="col-auto">
+                    <label for="filtroCarrera" class="mb-1">Carrera</label>
+                    <div style="width: 280px;">
+                        <select id="filtroCarrera" class="form-control select2" style="width: 100%;">
+                            <option value="">Todas las carreras</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
             <div class="table-responsive">
                 <table id="dtListadoCarreras" class="table table-bordered table-striped" style="width:100%">
                     <thead>
@@ -80,7 +90,38 @@ $resultado = $AdmonController->obtenerCarreras();
 <script src="plugins/datatables-bs4/js/dataTables.bootstrap4.js"></script>
 <script>
     $(function () {
+        // 1. Oculta el buscador "Search:" de DataTables sin usar <style>
+        $('#dtListadoCarreras').on('init.dt', function () {
+            $('#dtListadoCarreras_filter').hide();
+        });
+
+        // 2. Inicializa la tabla
         gridTabla('dtListadoCarreras', 0);
+
+        // 3. Llena el select automáticamente con la columna 0 (Nombre de la Carrera)
+        var tabla = $('#dtListadoCarreras').DataTable();
+        var selectCarrera = $('#filtroCarrera');
+
+        tabla.column(0).data().unique().sort().each(function (valor) {
+            if (valor) {
+                selectCarrera.append('<option value="' + valor + '">' + valor + '</option>');
+            }
+        });
+
+        // 4. Activa Select2 para filtrar mientras escribes
+        selectCarrera.select2({
+            placeholder: "Seleccione una carrera",
+            allowClear: true,
+            width: '100%'
+        });
+
+        // 5. Filtra la columna 0 (Nombre de la Carrera) al elegir una opción
+        selectCarrera.on('change', function () {
+            var val = $.fn.dataTable.util.escapeRegex($(this).val());
+            tabla.column(0)
+                 .search(val ? '^' + val + '$' : '', true, false)
+                 .draw();
+        });
     });
 
     function modificarCarrera(info) {
@@ -88,6 +129,6 @@ $resultado = $AdmonController->obtenerCarreras();
     }
 
     function relacionarCarrera(info) {
-        CargarPagina('main', 'views/carreras/relacionarCarrera.php?carrera=' + info);
+        CargarPagina('main', 'views/carreras/relacionarCarreras.php?carrera=' + info);
     }
 </script>
