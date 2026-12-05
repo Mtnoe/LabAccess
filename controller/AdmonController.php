@@ -156,7 +156,20 @@ function modificarPeriodo(){
             echo $e->getMessage();
         }
     }
-    
+    // funcion de obtener carreras
+    function obtenerCarreras() {
+    try {
+        $conexion = new conexion();
+        // Ajusta "carrera" si en tu BD la tabla se llama "carreras"
+        $sql = "SELECT id, nombre, activo 
+                FROM " . $conexion->nombreBD . ".carreras 
+                ORDER BY nombre ASC";
+        $conexion->query = $sql;
+        return $conexion->consultarDatos();
+    } catch (Exception $e) {
+        return null;
+    }
+}
 }
 
 

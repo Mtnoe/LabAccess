@@ -56,6 +56,12 @@ ValidarSesion();
                 <p>Laboratorios</p>
             </a>
         </li>
+        <li class="nav-item">
+            <a href="#" class="nav-link" onclick="CargarPagina('main', 'views/carreras/listadoCarreras.php'); return false;">
+                <i class="far fa-circle nav-icon"></i>
+                <p>Carreras</p>
+            </a>
+        </li>
     </ul>
 </li>
 
